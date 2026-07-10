@@ -6,7 +6,7 @@ pages: 176
 finished: 2026-11-10
 started: 2026-11-01
 stars: 3
-category: fiction
+tags: [fiction]
 ---
 
 I appreciated this book's portrait of grief without bitterness.
