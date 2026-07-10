@@ -2,8 +2,8 @@
 """Build the static "personal Goodreads" site from books/*.md into _site/.
 
 Source of truth is one Markdown file per book under books/, each with YAML
-frontmatter (title, author, finished, started, category, tags). This script
-parses them and renders:
+frontmatter (title, author, finished, started, tags). This script parses them
+and renders:
 
   _site/index.html        searchable / filterable / sortable list
   _site/stats.html        reading statistics page
@@ -81,6 +81,10 @@ SUMMARY_SITES = (
 
 FRONTMATTER_RE = re.compile(r"^---\n(.*?)\n---\n?(.*)$", re.DOTALL)
 
+# Every book must carry exactly one of these in its tags (fiction xor
+# nonfiction); load_books() enforces this at build time.
+CATEGORY_TAGS = ("fiction", "nonfiction")
+
 
 def book_from_meta(meta, slug, body_md=""):
     """Normalise one book's metadata into the dict the rest of the build uses.
@@ -118,6 +122,8 @@ def book_from_meta(meta, slug, body_md=""):
     except (TypeError, ValueError):
         pages = None
 
+    tags = [str(t).strip() for t in (meta.get("tags") or [])]
+
     return {
         "slug": slug,
         "title": title,
@@ -129,8 +135,9 @@ def book_from_meta(meta, slug, body_md=""):
         "stars": as_stars(meta.get("stars")),
         # sort key: finished if present, else started (the requested fallback)
         "sort_date": finished or started,
-        "category": str(meta.get("category", "")).strip(),
-        "tags": [str(t).strip() for t in (meta.get("tags") or [])],
+        # Derived from tags; kept as its own field for stats/CSV/EPUB output.
+        "category": next((t for t in tags if t in CATEGORY_TAGS), ""),
+        "tags": tags,
         "pages": pages,
         "body_html": markdown.markdown(body_md) if body_md else "",
     }
@@ -150,8 +157,33 @@ def slugify(title):
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 
 
+def validate_books(books, describe, require_category=True):
+    """Fail the build unless every book's tags are well-formed.
+
+    Rules: no duplicate tags, and at most one of CATEGORY_TAGS (fiction xor
+    nonfiction) — exactly one when `require_category`. `describe(book)` names
+    a book's source in error messages. All offenders are reported in one pass
+    so a bulk edit can be fixed in one round trip.
+    """
+    errors = []
+    for b in books:
+        cats = [t for t in b["tags"] if t in CATEGORY_TAGS]
+        if len(cats) > 1 or (require_category and not cats):
+            errors.append(
+                f"{describe(b)}: tags must include "
+                f"{'exactly' if require_category else 'at most'} one of "
+                f"{' / '.join(CATEGORY_TAGS)}, found {cats or 'none'}"
+            )
+        dupes = sorted({t for t in b["tags"] if b["tags"].count(t) > 1})
+        if dupes:
+            errors.append(f"{describe(b)}: duplicate tags: {', '.join(dupes)}")
+    if errors:
+        raise SystemExit("Book validation failed:\n  " + "\n  ".join(errors))
+
+
 def load_books():
     books = [parse_book(p) for p in sorted(BOOKS_DIR.glob("*.md"))]
+    validate_books(books, lambda b: f"books/{b['slug']}.md")
     # Default order: most recent first by sort_date (finished, else started).
     books.sort(key=lambda b: b["sort_date"], reverse=True)
     return books
@@ -185,6 +217,13 @@ def load_want_to_read():
         if not title:
             raise ValueError(f"{WANT_TO_READ_FILE.name}: an entry is missing `title`")
         books.append(book_from_meta(entry, slugify(title), str(entry.get("notes") or "")))
+    # A queued book needn't be categorised yet, but whatever tags it has must
+    # already pass the books/ rules so it can be lifted there unchanged.
+    validate_books(
+        books,
+        lambda b: f"{WANT_TO_READ_FILE.name}: {b['title']!r}",
+        require_category=False,
+    )
     return books
 
 
@@ -292,15 +331,22 @@ WANT_TO_READ_SORTS = (
 
 
 def render_controls(books, sorts, search_placeholder):
-    """The search / category / tag / sort bar shared by the index and the
-    want-to-read page. Tag options are the distinct tags across `books`."""
-    tags = sorted({t for b in books for t in b["tags"]})
-    tag_options = "".join(f'<option value="{e(t)}">{e(t)}</option>' for t in tags)
+    """The search / tag / sort bar shared by the index and the want-to-read
+    page. Tag checkboxes are the distinct tags across `books`: category tags
+    first, the rest alphabetical."""
+    all_tags = {t for b in books for t in b["tags"]}
+    tags = [t for t in CATEGORY_TAGS if t in all_tags]
+    tags += sorted(all_tags.difference(CATEGORY_TAGS))
+    tag_checkboxes = "".join(
+        f'<label class="multiselect-option">'
+        f'<input type="checkbox" value="{e(t)}"> {e(t)}</label>'
+        for t in tags
+    )
     sort_options = "".join(
         f'<option value="{e(value)}">{e(label)}</option>' for value, label in sorts
     )
     return template("controls.template.html").format(
-        tag_options=tag_options,
+        tag_checkboxes=tag_checkboxes,
         sort_options=sort_options,
         search_placeholder=e(search_placeholder),
     )
@@ -308,7 +354,7 @@ def render_controls(books, sorts, search_placeholder):
 
 def render_index(books):
     fields = ("slug", "title", "author", "finished", "started", "sort_date",
-              "category", "tags", "stars", "cover")
+              "tags", "stars", "cover")
     data = json.dumps([{k: b[k] for k in fields} for b in books], ensure_ascii=False)
     controls = render_controls(books, INDEX_SORTS, "Search title, author, tag…")
     body = template("index.template.html").format(controls=controls, data=data)
@@ -424,7 +470,9 @@ def render_want_to_read(books):
                 f'<span class="badge badge-{e(book["category"])}">'
                 f'{e(book["category"])}</span>'
             )
-        meta_parts += [f'<span class="tag">{e(t)}</span>' for t in book["tags"]]
+        meta_parts += [
+            f'<span class="tag">{e(t)}</span>' for t in book["tags"] if t != book["category"]
+        ]
         if book["pages"]:
             meta_parts.append(f'<span class="card-pages">{book["pages"]} pages</span>')
         meta_html = (
@@ -451,7 +499,6 @@ def render_want_to_read(books):
             f' data-order="{order}"'
             f' data-title="{e(book["title"])}"'
             f' data-author="{e(book["author"])}"'
-            f' data-category="{e(book["category"])}"'
             f' data-tags="{e(json.dumps(book["tags"], ensure_ascii=False))}"'
             f' data-pages="{book["pages"] or ""}"'
             f' data-search="{e(" ".join(search_text.split()))}"'
@@ -493,8 +540,6 @@ def render_book(book):
         meta_rows.append(("Finished", book["finished"]))
     if book["started"]:
         meta_rows.append(("Started", book["started"]))
-    if book["category"]:
-        meta_rows.append(("Category", book["category"]))
     if book["pages"]:
         meta_rows.append(("Pages", str(book["pages"])))
     if book["tags"]:

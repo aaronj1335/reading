@@ -19,8 +19,8 @@ isbn: 9780312424404       # Any ISBN. This is mostly used for cover tracking.
 finished: 2017-10-07       # ISO date, or leave blank: `finished:`
 started: 2017-08-24       # ISO date
 stars: 5                  # 1–5 Goodreads rating, or leave blank: `stars:`
-category: fiction          # fiction | nonfiction
-tags: []                  # Leave out if empty, otherwise something like [read-with-kids].
+tags: [fiction]           # Must include exactly one of fiction | nonfiction,
+                          # plus any other tags: [fiction, read-with-kids].
 ---
 
 Optional notes in Markdown go here; they render on the book's page.
@@ -52,18 +52,18 @@ straight into `books/<slug>.md` once the book is started.
   author: Marilynne Robinson
   isbn: 9780312424404        # any ISBN; used to find cover art
   pages: 247
-  category: fiction          # fiction | nonfiction
-  tags: [read-with-kids]
+  tags: [fiction, read-with-kids]   # at most one of fiction | nonfiction
   notes: Markdown, rendered under the entry.
 ```
 
-Only `title` is required. `notes:` plays the part the Markdown body plays in a
-book file, and `finished` / `started` / `stars` are simply the fields a book
+Only `title` is required; a queued book may leave out fiction / nonfiction
+until it moves into `books/`, where exactly one is required. `notes:` plays
+the part the Markdown body plays in a book file, and `finished` / `started` / `stars` are simply the fields a book
 picks up on its way into `books/`. Entries keep their file order — newest
 first, by convention.
 
 The build renders the list at `_site/want-to-read.html`, a standalone page
-linked from the site header, with the same cards and search / category / tag
+linked from the site header, with the same cards and search / tag
 controls as the index. Search also covers each entry's notes, and the sort
 offers recently added (file order), title, author, and page count. Each card
 carries Open Library and Goodreads links for a quick summary — by ISBN when
