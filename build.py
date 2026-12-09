@@ -306,12 +306,69 @@ def render_controls(books, sorts, search_placeholder):
     )
 
 
+def is_currently_reading(book):
+    """A book in progress: started, but with no finished date and no rating.
+
+    Books set aside unfinished still carry a rating, which is what tells them
+    apart from the ones actually on the nightstand.
+    """
+    return bool(book["started"]) and not book["finished"] and not book["stars"]
+
+
+def format_date(iso):
+    """`2026-09-01` → `Sep 1, 2026`; anything unparseable passes through."""
+    try:
+        d = _date.fromisoformat(iso)
+    except ValueError:
+        return iso
+    return f"{d:%b} {d.day}, {d.year}"
+
+
+def render_currently_reading(books):
+    """The "Currently reading" strip above the index's search bar; empty when
+    nothing is in progress."""
+    reading = sorted(
+        (b for b in books if is_currently_reading(b)),
+        key=lambda b: b["started"],
+        reverse=True,
+    )
+    if not reading:
+        return ""
+    cards = []
+    for book in reading:
+        cover_src, onerror = cover_attrs(book)
+        badge = (
+            f'<span class="badge badge-{e(book["category"])}">{e(book["category"])}</span>'
+            if book["category"] else ""
+        )
+        cards.append(
+            f'<li class="card">'
+            f'<a class="card-link" href="books/{e(book["slug"])}.html">'
+            f'<img class="card-cover" src="{cover_src}"{onerror} alt="" '
+            f'width="300" height="450" loading="lazy">'
+            f'<span class="card-text">'
+            f'<span class="card-title">{title_html(book["title"])}</span>'
+            f'<span class="card-author">{e(book["author"])}</span>'
+            f'<span class="card-meta">{badge}'
+            f'<span class="card-date">Started {e(format_date(book["started"]))}</span>'
+            f"</span></span></a></li>"
+        )
+    return (
+        '<section class="currently-reading" aria-labelledby="currently-reading-heading">'
+        '<h2 class="section-heading" id="currently-reading-heading">Currently reading</h2>'
+        f'<ul class="book-list">{"".join(cards)}</ul>'
+        "</section>"
+    )
+
+
 def render_index(books):
     fields = ("slug", "title", "author", "finished", "started", "sort_date",
               "category", "tags", "stars", "cover")
     data = json.dumps([{k: b[k] for k in fields} for b in books], ensure_ascii=False)
     controls = render_controls(books, INDEX_SORTS, "Search title, author, tag…")
-    body = template("index.template.html").format(controls=controls, data=data)
+    body = template("index.template.html").format(
+        currently_reading=render_currently_reading(books), controls=controls, data=data
+    )
     return page("Reading", "", body, depth=0)
 
 
