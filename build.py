@@ -372,6 +372,33 @@ def render_index(books):
     return page("Reading", "", body, depth=0)
 
 
+def pages_by_year(book):
+    """Spread a finished book's pages across the days it was being read.
+
+    Returns {year: pages}. Each day from `started` through `finished`
+    (inclusive) gets an equal share, so a book read over the turn of a year
+    counts toward both — rather than landing all at once in the year it was
+    finished. Without a usable start date, everything goes to the finished
+    year.
+    """
+    if not book["pages"] or not book["finished"]:
+        return {}
+    end = _date.fromisoformat(book["finished"])
+    try:
+        start = _date.fromisoformat(book["started"])
+    except ValueError:
+        start = end
+    if start > end:
+        start = end
+    total_days = (end - start).days + 1
+    shares = {}
+    for year in range(start.year, end.year + 1):
+        first = max(start, _date(year, 1, 1))
+        last = min(end, _date(year, 12, 31))
+        shares[year] = book["pages"] * ((last - first).days + 1) / total_days
+    return shares
+
+
 def render_stats(books):
     finished = [b for b in books if b["finished"]]
 
@@ -380,16 +407,25 @@ def render_stats(books):
         year = int(b["finished"][:4])
         by_year[year].append(b)
 
+    # Pages read per year, averaged over each book's reading days — see
+    # pages_by_year(). A long read can put pages in years where nothing was
+    # finished.
+    pages_read = defaultdict(float)
+    for b in finished:
+        for yr, pages in pages_by_year(b).items():
+            pages_read[yr] += pages
+
     years = sorted(by_year.keys())
 
     # Chart spans every year in the range, filling gaps with zero counts so the
     # line dips to the axis for years with no finished books.
-    chart_years = range(years[0], years[-1] + 1) if years else []
+    chart_start = min([*years, *pages_read]) if years else 0
+    chart_years = range(chart_start, years[-1] + 1) if years else []
     by_year_data = [
         {
             "year": yr,
             "count": len(by_year[yr]),
-            "pages": sum(b["pages"] for b in by_year[yr] if b["pages"]),
+            "pages": round(pages_read[yr]),
             "fiction": sum(1 for b in by_year[yr] if b["category"] == "fiction"),
             "nonfiction": sum(1 for b in by_year[yr] if b["category"] == "nonfiction"),
         }
