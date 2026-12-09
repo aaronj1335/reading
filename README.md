@@ -26,6 +26,10 @@ tags: []                  # Leave out if empty, otherwise something like [read-w
 Optional notes in Markdown go here; they render on the book's page.
 ```
 
+A book with a `started` date but no `finished` date and no `stars` shows up
+under "Currently reading" above the search bar on the index. Books set aside
+unfinished keep their rating, which keeps them out of that section.
+
 ### Poems
 
 Write any verse in your notes with Markdown hard line breaks — end each line
