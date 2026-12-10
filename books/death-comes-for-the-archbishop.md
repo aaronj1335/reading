@@ -5,7 +5,7 @@ isbn: 9780679728894
 pages: 297
 finished: 2026-12-09
 started: 2026-11-11
-stars:
+stars: 4
 tags: [fiction]
 ---
 

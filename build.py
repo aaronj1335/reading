@@ -352,13 +352,97 @@ def render_controls(books, sorts, search_placeholder):
     )
 
 
+def is_currently_reading(book):
+    """A book in progress: started, but with no finished date and no rating.
+
+    Books set aside unfinished still carry a rating, which is what tells them
+    apart from the ones actually on the nightstand.
+    """
+    return bool(book["started"]) and not book["finished"] and not book["stars"]
+
+
+def format_date(iso):
+    """`2026-09-01` → `Sep 1, 2026`; anything unparseable passes through."""
+    try:
+        d = _date.fromisoformat(iso)
+    except ValueError:
+        return iso
+    return f"{d:%b} {d.day}, {d.year}"
+
+
+def render_currently_reading(books):
+    """The "Currently reading" strip above the index's search bar; empty when
+    nothing is in progress."""
+    reading = sorted(
+        (b for b in books if is_currently_reading(b)),
+        key=lambda b: b["started"],
+        reverse=True,
+    )
+    if not reading:
+        return ""
+    cards = []
+    for book in reading:
+        cover_src, onerror = cover_attrs(book)
+        badge = (
+            f'<span class="badge badge-{e(book["category"])}">{e(book["category"])}</span>'
+            if book["category"] else ""
+        )
+        cards.append(
+            f'<li class="card">'
+            f'<a class="card-link" href="books/{e(book["slug"])}.html">'
+            f'<img class="card-cover" src="{cover_src}"{onerror} alt="" '
+            f'width="300" height="450" loading="lazy">'
+            f'<span class="card-text">'
+            f'<span class="card-title">{title_html(book["title"])}</span>'
+            f'<span class="card-author">{e(book["author"])}</span>'
+            f'<span class="card-meta">{badge}'
+            f'<span class="card-date">Started {e(format_date(book["started"]))}</span>'
+            f"</span></span></a></li>"
+        )
+    return (
+        '<section class="currently-reading" aria-labelledby="currently-reading-heading">'
+        '<h2 class="section-heading" id="currently-reading-heading">Currently reading</h2>'
+        f'<ul class="book-list">{"".join(cards)}</ul>'
+        "</section>"
+    )
+
+
 def render_index(books):
     fields = ("slug", "title", "author", "finished", "started", "sort_date",
               "tags", "stars", "cover")
     data = json.dumps([{k: b[k] for k in fields} for b in books], ensure_ascii=False)
     controls = render_controls(books, INDEX_SORTS, "Search title, author, tag…")
-    body = template("index.template.html").format(controls=controls, data=data)
+    body = template("index.template.html").format(
+        currently_reading=render_currently_reading(books), controls=controls, data=data
+    )
     return page("Reading", "", body, depth=0)
+
+
+def pages_by_year(book):
+    """Spread a finished book's pages across the days it was being read.
+
+    Returns {year: pages}. Each day from `started` through `finished`
+    (inclusive) gets an equal share, so a book read over the turn of a year
+    counts toward both — rather than landing all at once in the year it was
+    finished. Without a usable start date, everything goes to the finished
+    year.
+    """
+    if not book["pages"] or not book["finished"]:
+        return {}
+    end = _date.fromisoformat(book["finished"])
+    try:
+        start = _date.fromisoformat(book["started"])
+    except ValueError:
+        start = end
+    if start > end:
+        start = end
+    total_days = (end - start).days + 1
+    shares = {}
+    for year in range(start.year, end.year + 1):
+        first = max(start, _date(year, 1, 1))
+        last = min(end, _date(year, 12, 31))
+        shares[year] = book["pages"] * ((last - first).days + 1) / total_days
+    return shares
 
 
 def render_stats(books):
@@ -369,16 +453,25 @@ def render_stats(books):
         year = int(b["finished"][:4])
         by_year[year].append(b)
 
+    # Pages read per year, averaged over each book's reading days — see
+    # pages_by_year(). A long read can put pages in years where nothing was
+    # finished.
+    pages_read = defaultdict(float)
+    for b in finished:
+        for yr, pages in pages_by_year(b).items():
+            pages_read[yr] += pages
+
     years = sorted(by_year.keys())
 
     # Chart spans every year in the range, filling gaps with zero counts so the
     # line dips to the axis for years with no finished books.
-    chart_years = range(years[0], years[-1] + 1) if years else []
+    chart_start = min([*years, *pages_read]) if years else 0
+    chart_years = range(chart_start, years[-1] + 1) if years else []
     by_year_data = [
         {
             "year": yr,
             "count": len(by_year[yr]),
-            "pages": sum(b["pages"] for b in by_year[yr] if b["pages"]),
+            "pages": round(pages_read[yr]),
             "fiction": sum(1 for b in by_year[yr] if b["category"] == "fiction"),
             "nonfiction": sum(1 for b in by_year[yr] if b["category"] == "nonfiction"),
         }

@@ -26,6 +26,42 @@
 
   let currentMetric = "count";
 
+  // ── Year chart readout: the hovered year's totals, as text under the chart ─
+
+  function plural(n, noun) {
+    return `${n.toLocaleString()} ${noun}${n === 1 ? "" : "s"}`;
+  }
+
+  function showReadout(d) {
+    const readout = document.getElementById("year-chart-readout");
+    if (!readout || !d) return;
+    let text = `${d.year}: ${plural(d.count, "book")}`;
+    if (d.pages) text += ` · ${plural(d.pages, "page")}`;
+    readout.textContent = text;
+
+    const container = document.getElementById("year-chart-container");
+    container?.querySelectorAll(".chart-dot").forEach((dot) =>
+      dot.classList.toggle("is-hovered", dot.dataset.year === String(d.year))
+    );
+    const guide = container?.querySelector(".chart-hover-line");
+    if (guide) {
+      const x = guide.dataset[`x${d.year}`];
+      guide.setAttribute("x1", x);
+      guide.setAttribute("x2", x);
+      guide.classList.add("is-visible");
+    }
+  }
+
+  // With nothing hovered, the readout shows the most recent year so the line
+  // under the chart never jumps in and out.
+  function resetReadout() {
+    showReadout(data.by_year[data.by_year.length - 1]);
+    const container = document.getElementById("year-chart-container");
+    container?.querySelectorAll(".chart-dot.is-hovered")
+      .forEach((dot) => dot.classList.remove("is-hovered"));
+    container?.querySelector(".chart-hover-line")?.classList.remove("is-visible");
+  }
+
   function renderYearChart(metric) {
     const container = document.getElementById("year-chart-container");
     if (!container || data.by_year.length < 1) return;
@@ -95,6 +131,13 @@
       })
       .join("");
 
+    // Vertical guide at the hovered year; each year's x is stashed on it.
+    const guideXs = years
+      .map((yr) => ` data-x${yr}="${xScale(yr).toFixed(1)}"`)
+      .join("");
+    const hoverLine =
+      `<line class="chart-hover-line" x1="0" x2="0" y1="${MT}" y2="${bottomY}"${guideXs}/>`;
+
     container.innerHTML =
       `<svg viewBox="0 0 ${W} ${H}" width="100%" class="year-chart-svg" ` +
       `role="img" aria-label="${isPages ? "Pages read" : "Books finished"} per year">` +
@@ -103,14 +146,30 @@
       `<stop offset="100%" class="area-stop-bottom"/>` +
       `</linearGradient></defs>` +
       gridLines +
+      hoverLine +
       `<polygon points="${areaPts}" class="chart-area"/>` +
       `<polyline points="${pts}" class="chart-line"/>` +
       dots +
       xLabels +
       `</svg>`;
 
+    // Hovering anywhere over the chart picks the nearest year — empty years
+    // included — and spells out its totals below the chart.
+    const svg = container.querySelector("svg");
+    svg.addEventListener("pointermove", (e) => {
+      const rect = svg.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * W;
+      const i = Math.round(((x - ML) / plotW) * yearSpan);
+      showReadout(data.by_year[Math.max(0, Math.min(data.by_year.length - 1, i))]);
+    });
+    svg.addEventListener("pointerleave", resetReadout);
+    resetReadout();
+
     // Clicking a dot scrolls to that year in the year-in-books section
     container.querySelectorAll(".chart-dot").forEach((dot) => {
+      const yearData = data.by_year.find((d) => String(d.year) === dot.dataset.year);
+      dot.addEventListener("focus", () => showReadout(yearData));
+      dot.addEventListener("blur", resetReadout);
       const activate = () => {
         const yr = dot.getAttribute("data-year");
         const sel = document.getElementById("year-select");

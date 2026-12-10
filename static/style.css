@@ -159,6 +159,18 @@ main, .site-header { max-width: var(--maxw); margin: 0 auto; padding: 0 1rem; }
   border: 0;
 }
 
+/* ---- Currently reading: above the search bar on the index ---- */
+.currently-reading { margin-top: 1rem; }
+.section-heading {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+.currently-reading .book-list { margin-top: 0.5rem; }
+
 /* ---- Book list ---- */
 .book-list { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 
@@ -407,7 +419,21 @@ main, .site-header { max-width: var(--maxw); margin: 0 auto; padding: 0 1rem; }
   cursor: pointer;
   transition: r 0.1s;
 }
-.chart-dot:hover, .chart-dot:focus { r: 7; outline: none; }
+.chart-dot:hover, .chart-dot:focus, .chart-dot.is-hovered { r: 7; outline: none; }
+.chart-hover-line {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  visibility: hidden;
+}
+.chart-hover-line.is-visible { visibility: visible; }
+.chart-readout {
+  margin: 0.5rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
 
 /* Category / pages bar chart */
 .cat-bar-row {
