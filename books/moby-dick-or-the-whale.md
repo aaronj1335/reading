@@ -6,7 +6,7 @@ pages: 720
 finished: 2025-03-17
 started: 2024-06-01
 stars: 5
-category: fiction
+tags: [fiction]
 ---
 
 Apparently whaling was the first industy in the US.

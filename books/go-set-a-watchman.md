@@ -6,7 +6,7 @@ pages: 278
 finished: 2024-05-22
 started: 2024-02-12
 stars: 4
-category: fiction
+tags: [fiction]
 ---
 
 Initially this struck me as unimaginative... a writer returning from the big city and career success to her small home town...

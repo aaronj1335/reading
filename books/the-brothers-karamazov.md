@@ -6,7 +6,7 @@ pages: 1095
 finished: 2025-12-29
 started: 2025-04-12
 stars: 4
-category: fiction
+tags: [fiction]
 ---
 
 Absoltely epic, and it lives up to it all.

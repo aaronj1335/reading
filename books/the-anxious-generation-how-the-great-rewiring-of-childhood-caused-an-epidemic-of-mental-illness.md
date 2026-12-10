@@ -6,7 +6,7 @@ pages: 385
 finished: 2025-03-08
 started: 2025-01-06
 stars: 5
-category: nonfiction
+tags: [nonfiction]
 ---
 
 This book gave words and solid explanations to what mostly just feels like common sense parenting.

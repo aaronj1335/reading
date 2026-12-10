@@ -6,5 +6,5 @@ pages: 189
 finished: 2021-01-23
 started: 2020-12-02
 stars: 3
-category: fiction
+tags: [fiction]
 ---

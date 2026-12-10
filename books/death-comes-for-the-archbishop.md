@@ -6,7 +6,7 @@ pages: 297
 finished: 2026-12-09
 started: 2026-11-11
 stars: 4
-category: fiction
+tags: [fiction]
 ---
 
 I don't know much about catholicism, and while this book doesn't at all try to be an explainer, it gave me appreciation for the role of priests in the southwest during the 1800s.

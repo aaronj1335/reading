@@ -6,7 +6,7 @@ pages: 303
 finished: 2026-10-31
 started: 2026-08-15
 stars: 3
-category: fiction
+tags: [fiction]
 ---
 
 Maximum drama! 

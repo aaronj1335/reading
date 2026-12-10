@@ -6,7 +6,7 @@ pages: 352
 finished: 2020-08-29
 started: 2020-06-03
 stars: 4
-category: nonfiction
+tags: [nonfiction]
 ---
 
 Brutally clear argument agains the death penalty in the context of the US criminal justice system.
