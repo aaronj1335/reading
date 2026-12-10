@@ -86,6 +86,18 @@ main, .site-header { max-width: var(--maxw); margin: 0 auto; padding: 0 1rem; }
 .filters { display: flex; gap: 0.5rem; }
 .filters select { flex: 1; min-width: 0; }
 
+/* ---- Currently reading: above the search bar on the index ---- */
+.currently-reading { margin-top: 1rem; }
+.section-heading {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+.currently-reading .book-list { margin-top: 0.5rem; }
+
 /* ---- Book list ---- */
 .book-list { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 
