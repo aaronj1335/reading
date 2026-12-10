@@ -4,7 +4,7 @@ author: Herman Melville
 isbn: 9780142437247
 pages: 720
 finished: 2025-03-17
-started: 2018-05-14
+started: 2024-06-01
 stars: 5
 category: fiction
 ---

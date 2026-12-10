@@ -30,6 +30,11 @@ A book with a `started` date but no `finished` date and no `stars` shows up
 under "Currently reading" above the search bar on the index. Books set aside
 unfinished keep their rating, which keeps them out of that section.
 
+On the stats page, the "Pages" view of the per-year chart spreads each
+finished book's pages evenly over the days from `started` to `finished`, so a
+book read across New Year's counts toward both years. For a book picked back
+up after a long break, set `started` to the restart date.
+
 ### Poems
 
 Write any verse in your notes with Markdown hard line breaks — end each line
