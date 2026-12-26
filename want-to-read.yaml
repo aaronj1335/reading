@@ -16,6 +16,11 @@
 # (finished, started, stars) are what a book picks up once it moves to books/.
 # Newest addition first, by convention.
 
+- title: Dandelion Wine
+  author: Ray Bradbury
+  isbn: 9780553277531
+  pages: 256
+  tags: [fiction]
 - title: 'Material World: The Six Raw Materials That Shape Modern Civilization'
   author: Ed Conway
   isbn: 9780593534342
